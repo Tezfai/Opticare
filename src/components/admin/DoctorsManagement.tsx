@@ -1,15 +1,15 @@
 "use client";
 
-import { useGetDoctors } from "../../hooks/use-doctors";
-import { useState } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../ui/card";
+import type { Doctor } from "@prisma/client";
 import { EditIcon, MailIcon, PhoneIcon, PlusIcon, StethoscopeIcon } from "lucide-react";
-import { Button } from "../ui/button";
 import Image from "next/image";
+import { useState } from "react";
+import { useGetDoctors } from "../../hooks/use-doctors";
 import { Badge } from "../ui/badge";
+import { Button } from "../ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../ui/card";
 import AddDoctorDialog from "./AddDoctorDialog";
 import EditDoctorDialog from "./EditDoctorDialog";
-import { Doctor } from "@prisma/client";
 
 function DoctorsManagement() {
   const { data: doctors = [] } = useGetDoctors();
@@ -31,13 +31,13 @@ function DoctorsManagement() {
   return (
     <>
       <Card className="mb-12">
-        <CardHeader className="flex items-center justify-between">
+        <CardHeader className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <CardTitle className="flex items-center gap-2">
               <StethoscopeIcon className="size-5 text-primary" />
-              Doctors Management
+              Providers
             </CardTitle>
-            <CardDescription>Manage and oversee all doctors in your practice</CardDescription>
+            <CardDescription>Edit provider details and booking availability.</CardDescription>
           </div>
 
           <Button
@@ -51,12 +51,12 @@ function DoctorsManagement() {
 
         <CardContent>
           <div className="space-y-4">
-            {doctors.map((doctor: any) => (
+            {doctors.map((doctor) => (
               <div
                 key={doctor.id}
-                className="flex items-center justify-between p-4 bg-muted/30 rounded-xl border border-border/50"
+                className="flex flex-wrap items-center justify-between gap-4 p-4 bg-muted/30 rounded-xl border border-border/50"
               >
-                <div className="flex items-center gap-4">
+                <div className="flex min-w-0 items-center gap-4 break-words">
                   <Image
                     src={
                       doctor.gender === "FEMALE"
@@ -66,20 +66,20 @@ function DoctorsManagement() {
                     alt={doctor.name || "Doctor avatar"}
                     width={48}
                     height={48}
-                    className="size-12 rounded-full object-cover ring-2 ring-background"
+                    className="size-12 shrink-0 rounded-full object-cover ring-2 ring-background"
                   />
 
                   <div>
                     <div className="font-semibold">{doctor.name}</div>
                     <div className="text-sm text-muted-foreground">
-                        {doctor.specialty}
+                      {doctor.specialty}
 
                       <span className="ml-2 px-2 py-0.5 bg-muted rounded text-xs">
                         {doctor.gender === "MALE" ? "Male" : "Female"}
                       </span>
                     </div>
 
-                    <div className="flex items-center gap-4 mt-1">
+                    <div className="flex flex-wrap items-center gap-2 mt-1 break-all">
                       <div className="flex items-center gap-1 text-xs text-muted-foreground">
                         <MailIcon className="h-3 w-3" />
                         {doctor.email}
@@ -92,7 +92,7 @@ function DoctorsManagement() {
                   </div>
                 </div>
 
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-3">
                   <div className="text-center">
                     <div className="font-semibold text-primary">{doctor.appointmentCount}</div>
                     <div className="text-xs text-muted-foreground">Appointments</div>
@@ -122,7 +122,7 @@ function DoctorsManagement() {
       <AddDoctorDialog isOpen={isAddDialogOpen} onClose={() => setIsAddDialogOpen(false)} />
 
       <EditDoctorDialog
-        key={selectedDoctor?.id} // advanced react
+        key={selectedDoctor?.id}
         isOpen={isEditDialogOpen}
         onClose={handleCloseEditDialog}
         doctor={selectedDoctor}

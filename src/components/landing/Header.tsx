@@ -1,64 +1,70 @@
-import { SignInButton,SignUpButton } from "@clerk/nextjs";
-import Image from "next/image";
-import Link from "next/link";
-import { Button } from "../ui/button";
+"use client";
 
-export function Header() {
+import { SignInButton, SignUpButton } from "@clerk/nextjs";
+import { ArrowUpRight, Menu, X } from "lucide-react";
+import { useState } from "react";
+import Brand from "../Brand";
+
+const links = [
+  ["Plan a visit", "#plan"],
+  ["AI assistant", "#assistant"],
+  ["Pricing", "#pricing"],
+  ["FAQ", "#faq"],
+];
+
+export default function Header() {
+  const [open, setOpen] = useState(false);
   return (
-    <nav className="fixed top-0 right-0 left-0 z-50 px-6 py-2 border-b border-border/50 bg-background/80 backdrop-blur-md h-16">
-      <div className="max-w-6xl mx-auto flex justify-between items-center">
-        
-        <Link href="/" className="flex items-center gap-2">
-          <Image
-            src="/logo6.png"
-            alt="Opticare Logo"
-            width={32}
-            height={32}
-            className="w-11"
-          />
-          <span className="font-semibold text-lg">Opticare</span>
-        </Link>
-
-        <div className="hidden md:flex items-center gap-8">
-          <a
-            href="#"
-            className="text-muted-foreground hover:text-foreground"
-          >
-            How it Works{" "}
-          </a>          <a
-            href="#"
-            className="text-muted-foreground hover:text-foreground"
-          >
-            Pricing{" "}
-          </a>          <a
-            href="#"
-            className="text-muted-foreground hover:text-foreground"
-          >
-            About{" "}
-          </a>
+    <header className="sticky top-0 z-40 border-b border-[#eeeaf8] bg-white/95 backdrop-blur-lg">
+      <nav
+        aria-label="Main"
+        className="site-width flex h-[72px] items-center justify-between gap-3 md:h-20"
+        onKeyDown={(event) => {
+          if (event.key === "Escape") setOpen(false);
+        }}
+      >
+        <Brand />
+        <div
+          id="site-links"
+          className={`${open ? "flex" : "hidden"} absolute inset-x-0 top-full flex-col border-b bg-white px-[6%] py-3 text-[15px] font-medium text-[#46425b] shadow-lg md:static md:flex md:flex-row md:gap-6 md:border-none md:bg-transparent md:p-0 md:shadow-none lg:gap-10`}
+        >
+          {links.map(([label, href]) => (
+            <a
+              className="py-3 transition-colors hover:text-primary"
+              key={href}
+              href={href}
+              onClick={() => setOpen(false)}
+            >
+              {label}
+            </a>
+          ))}
         </div>
-        <div className="flex items-center gap-3">
-            <SignInButton mode="modal">
-              <Button
-                variant="ghost"
-                size="sm"
-                className="rounded-full px-4 hover:bg-primary/10 hover:text-primary"
-              >
-                Sign In
-              </Button>
-            </SignInButton>
-            <SignUpButton mode="modal">
-              <Button
-                size="sm"
-                className="rounded-full bg-primary px-4 text-primary-foreground shadow-md shadow-primary/20 hover:bg-primary/90"
-              >
-                Sign Up
-              </Button>
-            </SignUpButton>
+        <div className="flex items-center gap-4 text-[15px] font-semibold lg:gap-7">
+          <SignInButton mode="modal" fallbackRedirectUrl="/dashboard">
+            <button type="button" className="py-2 hover:text-primary">
+              Sign in
+            </button>
+          </SignInButton>
+          <SignUpButton mode="modal" fallbackRedirectUrl="/dashboard">
+            <button
+              type="button"
+              className="hidden items-center gap-2 rounded-full bg-primary px-5 py-3 text-white transition-colors hover:bg-[#5224c9] sm:flex"
+            >
+              Get started <ArrowUpRight size={17} />
+            </button>
+          </SignUpButton>
+          <button
+            type="button"
+            aria-label="Toggle navigation"
+            aria-controls="site-links"
+            aria-expanded={open}
+            onClick={() => setOpen(!open)}
+            className="p-2 md:hidden"
+          >
+            {open ? <X /> : <Menu />}
+          </button>
         </div>
-
-      </div>
-    </nav>
+      </nav>
+    </header>
   );
 }
-export default Header;

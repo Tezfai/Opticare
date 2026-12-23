@@ -1,27 +1,23 @@
-import { useAvailableDoctors } from "@/hooks/use-doctors";
 import Image from "next/image";
+import type { getAvailableDoctors } from "@/lib/actions/doctors";
+import { doctorAvatar } from "@/lib/utils";
 
-function DoctorInfo({ doctorId }: { doctorId: string }) {
-  const { data: doctors = [] } = useAvailableDoctors();
-  const doctor = doctors.find((d) => d.id === doctorId);
+export type Provider = Awaited<ReturnType<typeof getAvailableDoctors>>[number];
 
-  if (!doctor) return null;
-
+export default function DoctorInfo({ doctor }: { doctor: Provider }) {
   return (
-    <div className="flex items-center gap-4">
+    <span className="flex items-center gap-4">
       <Image
-        src={doctor.imageUrl || "/logo6.png"}
-        alt={doctor.name}
-        width={48}
-        height={48}
-        className="w-12 h-12 rounded-full object-cover"
+        src={doctorAvatar(doctor.gender)}
+        alt=""
+        width={56}
+        height={56}
+        className="size-14 rounded-full"
       />
-      <div>
-        <h3 className="font-medium">{doctor.name}</h3>
-        <p className="text-sm text-muted-foreground">{doctor.specialty || "General Optometry"}</p>
-      </div>
-    </div>
+      <span>
+        <span className="block text-lg font-semibold">{doctor.name}</span>
+        <span className="block text-sm text-muted-foreground">{doctor.specialty}</span>
+      </span>
+    </span>
   );
 }
-
-export default DoctorInfo;

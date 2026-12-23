@@ -1,87 +1,54 @@
 "use client";
 
-import AdminStats from "../../components/admin/AdminStats";
-import DoctorsManagement from "../../components/admin/DoctorsManagement";
-import RecentAppointments from "../../components/admin/RecentAppointments";
+import AdminStats from "@/components/admin/AdminStats";
+import DoctorsManagement from "@/components/admin/DoctorsManagement";
+import RecentAppointments from "@/components/admin/RecentAppointments";
 import Navbar from "@/components/Navbar";
-import { useGetAppointments } from "../../hooks/use-appointment";
-import { useGetDoctors } from "../../hooks/use-doctors";
-import { useUser } from "@clerk/nextjs";
-import { SettingsIcon } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { useGetAppointments } from "@/hooks/use-appointment";
+import { useGetDoctors } from "@/hooks/use-doctors";
 
-function AdminDashboardClient() {
-  const { user } = useUser();
-  const { data: doctors = [], isLoading: doctorsLoading } = useGetDoctors();
-  const { data: appointments = [], isLoading: appointmentsLoading } = useGetAppointments();
-
-  // calculate stats from real data
-  const stats = {
-    totalDoctors: doctors.length,
-    activeDoctors: doctors.filter((doc: any) => doc.isActive).length,
-    totalAppointments: appointments.length,
-    completedAppointments: appointments.filter((app: any) => app.status === "COMPLETED").length,
-  };
-
-  if (doctorsLoading || appointmentsLoading) return <LoadingUI />;
+export default function AdminDashboardClient() {
+  const doctors = useGetDoctors();
+  const visits = useGetAppointments();
 
   return (
-    <div className="min-h-screen bg-background">
+    <>
       <Navbar />
-
-      <div className="max-w-7xl mx-auto px-6 py-8 pt-24">
-        {/* ADMIN WELCOME SECTION */}
-        <div className="mb-12 flex items-center justify-between bg-gradient-to-br from-primary/10 via-primary/5 to-background rounded-3xl p-8 border border-primary/20">
-          <div className="space-y-4">
-            <div className="inline-flex items-center gap-2 px-3 py-1 bg-primary/10 rounded-full border border-primary/20">
-              <div className="w-2 h-2 bg-primary rounded-full animate-pulse"></div>
-              <span className="text-sm font-medium text-primary">Admin Dashboard</span>
-            </div>
-            <div>
-              <h1 className="text-4xl font-bold mb-2">
-                Welcome back, {user?.firstName || "Admin"}!
-              </h1>
-              <p className="text-muted-foreground">
-                Manage doctors, oversee appointments, and monitor your eye care practice performance.
-              </p>
-            </div>
+      <main className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
+        <h1 className="mb-8 text-3xl font-semibold tracking-tight sm:text-4xl">
+          Practice dashboard
+        </h1>
+        {doctors.isError || visits.isError ? (
+          <div role="alert">
+            Couldn’t load the practice dashboard.
+            <Button
+              variant="link"
+              onClick={() => {
+                doctors.refetch();
+                visits.refetch();
+              }}
+            >
+              Try again
+            </Button>
           </div>
-
-          <div className="hidden lg:block">
-            <div className="w-32 h-32 bg-gradient-to-br from-primary/20 to-primary/10 rounded-full flex items-center justify-center">
-              <SettingsIcon className="w-16 h-16 text-primary" />
-            </div>
-          </div>
-        </div>
-
-        <AdminStats
-          totalDoctors={stats.totalDoctors}
-          activeDoctors={stats.activeDoctors}
-          totalAppointments={stats.totalAppointments}
-          completedAppointments={stats.completedAppointments}
-        />
-
-        <DoctorsManagement />
-
-        <RecentAppointments />
-      </div>
-    </div>
-  );
-}
-
-export default AdminDashboardClient;
-
-function LoadingUI() {
-  return (
-    <div className="min-h-screen bg-background">
-      <Navbar />
-      <div className="max-w-7xl mx-auto px-6 py-8 pt-24">
-        <div className="flex items-center justify-center h-96">
-          <div className="text-center">
-            <div className="w-16 h-16 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-            <p className="text-muted-foreground">Loading dashboard...</p>
-          </div>
-        </div>
-      </div>
-    </div>
+        ) : !doctors.data || !visits.data ? (
+          <p>Loading practice details…</p>
+        ) : (
+          <>
+            <AdminStats
+              totalDoctors={doctors.data.length}
+              activeDoctors={doctors.data.filter((doctor) => doctor.isActive).length}
+              totalAppointments={visits.data.length}
+              completedAppointments={
+                visits.data.filter((visit) => visit.status === "COMPLETED").length
+              }
+            />
+            <DoctorsManagement />
+            <RecentAppointments />
+          </>
+        )}
+      </main>
+    </>
   );
 }

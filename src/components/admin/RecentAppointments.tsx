@@ -1,99 +1,108 @@
-import { useGetAppointments, useUpdateAppointmentStatus } from "@/hooks/use-appointment";
-import { Badge } from "../ui/badge";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../ui/card";
 import { Calendar } from "lucide-react";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../ui/table";
+import { useState } from "react";
+import { useGetAppointments, useUpdateAppointmentStatus } from "@/hooks/use-appointment";
+import { CLINIC_TIME_LABEL, formatDay } from "@/lib/schedule";
+import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
+import { Input } from "../ui/input";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../ui/table";
 
-function RecentAppointments() {
-  const { data: appointments = [] } = useGetAppointments();
-  const updateAppointmentMutation = useUpdateAppointmentStatus();
-
-  const handleToggleAppointmentStatus = (appointmentId: string) => {
-    const appointment = appointments.find((apt) => apt.id === appointmentId);
-
-    const newStatus = appointment?.status === "CONFIRMED" ? "COMPLETED" : "CONFIRMED";
-
-    updateAppointmentMutation.mutate({ id: appointmentId, status: newStatus });
-  };
-
-  const getStatusBadge = (status: string) => {
-    switch (status) {
-      case "CONFIRMED":
-        return <Badge className="bg-blue-100 text-blue-800 hover:bg-blue-100">Confirmed</Badge>;
-      case "COMPLETED":
-        return <Badge className="bg-green-100 text-green-800 hover:bg-green-100">Completed</Badge>;
-      default:
-        return <Badge variant="secondary">{status}</Badge>;
-    }
-  };
+export default function RecentAppointments() {
+  const { data: visits = [] } = useGetAppointments();
+  const update = useUpdateAppointmentStatus();
+  const [search, setSearch] = useState("");
+  const matches = visits.filter((visit) =>
+    [visit.patientName, visit.patientEmail, visit.doctorName, visit.status].some((value) =>
+      value.toLowerCase().includes(search.trim().toLowerCase()),
+    ),
+  );
 
   return (
     <Card>
-      <CardHeader>
+      <CardHeader className="flex flex-wrap items-center justify-between gap-3">
         <CardTitle className="flex items-center gap-2">
-          <Calendar className="h-5 w-5 text-primary" />
-          Recent Appointments
+          <Calendar size={20} className="text-primary" />
+          Appointments
         </CardTitle>
-        <CardDescription>Monitor and manage all patient appointments</CardDescription>
+        <Input
+          type="search"
+          className="h-10 sm:max-w-80"
+          placeholder="Search patient, doctor or status"
+          aria-label="Search appointments"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
       </CardHeader>
-
       <CardContent>
-        <div className="rounded-lg border">
+        {matches.length === 0 ? (
+          <p className="text-muted-foreground">
+            {visits.length ? "No matching appointments." : "No appointments yet."}
+          </p>
+        ) : (
           <Table>
             <TableHeader>
               <TableRow>
                 <TableHead>Patient</TableHead>
                 <TableHead>Doctor</TableHead>
-                <TableHead>Date & Time</TableHead>
-                <TableHead>Reason</TableHead>
+                <TableHead>Date &amp; time · {CLINIC_TIME_LABEL}</TableHead>
+                <TableHead>Visit</TableHead>
                 <TableHead>Status</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
+                <TableHead>Action</TableHead>
               </TableRow>
             </TableHeader>
-
             <TableBody>
-              {appointments.map((appointment) => (
-                <TableRow key={appointment.id}>
+              {matches.map((visit) => (
+                <TableRow key={visit.id}>
                   <TableCell>
-                    <div>
-                      <div className="font-medium">{appointment.patientName}</div>
-                      <div className="text-sm text-muted-foreground">
-                        {appointment.patientEmail}
-                      </div>
+                    <div className="font-medium">{visit.patientName}</div>
+                    <div className="text-muted-foreground">{visit.patientEmail}</div>
+                  </TableCell>
+                  <TableCell>{visit.doctorName}</TableCell>
+                  <TableCell>
+                    {formatDay(visit.date)}
+                    <div className="text-muted-foreground">
+                      {visit.time} · {visit.duration} min
                     </div>
                   </TableCell>
-                  <TableCell className="font-medium">{appointment.doctorName}</TableCell>
+                  <TableCell>{visit.reason}</TableCell>
                   <TableCell>
-                    <div>
-                      <div className="font-medium">
-                        {new Date(appointment.date).toLocaleDateString()}
-                      </div>
-                      <div className="text-sm text-muted-foreground">{appointment.time}</div>
-                    </div>
-                  </TableCell>
-                  <TableCell>{appointment.reason}</TableCell>
-                  <TableCell>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => handleToggleAppointmentStatus(appointment.id)}
-                      className="h-6 px-2"
+                    <Badge
+                      variant="secondary"
+                      className={
+                        visit.status === "CONFIRMED"
+                          ? "bg-blue-50 text-blue-800"
+                          : visit.status === "COMPLETED"
+                            ? "bg-green-50 text-green-800"
+                            : ""
+                      }
                     >
-                      {getStatusBadge(appointment.status)}
-                    </Button>
+                      {visit.status.toLowerCase()}
+                    </Badge>
                   </TableCell>
-                  <TableCell className="text-right">
-                    <div className="text-xs text-muted-foreground">Click status to toggle</div>
+                  <TableCell>
+                    {visit.status !== "CANCELLED" && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={update.isPending}
+                        onClick={() =>
+                          update.mutate({
+                            id: visit.id,
+                            status: visit.status === "CONFIRMED" ? "COMPLETED" : "CONFIRMED",
+                          })
+                        }
+                      >
+                        {visit.status === "CONFIRMED" ? "Mark complete" : "Undo completion"}
+                      </Button>
+                    )}
                   </TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
-        </div>
+        )}
       </CardContent>
     </Card>
   );
 }
-
-export default RecentAppointments;

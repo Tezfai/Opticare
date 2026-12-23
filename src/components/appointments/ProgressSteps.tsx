@@ -1,38 +1,22 @@
-import { ChevronRightIcon } from "lucide-react";
+import { Check } from "lucide-react";
 
-const PROGRESS_STEPS = ["Select Provider", "Choose Time", "Confirm"];
-
-function ProgressSteps({ currentStep }: { currentStep: number }) {
+export default function ProgressSteps({ currentStep }: { currentStep: number }) {
   return (
-    <div className="flex items-center gap-4 mb-8">
-      {PROGRESS_STEPS.map((stepName, index) => {
-        const stepNumber = index + 1;
-        const isActive = currentStep >= stepNumber;
-
-        return (
-          <div key={stepNumber} className="flex items-center gap-2">
-            {/* step circle */}
-            <div
-              className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold ${
-                isActive ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
-              }`}
-            >
-              {stepNumber}
-            </div>
-
-            {/* step name */}
-            <span className={`text-sm ${isActive ? "text-foreground" : "text-muted-foreground"}`}>
-              {stepName}
-            </span>
-
-            {/* arrow (not shown for last step) */}
-            {stepNumber < PROGRESS_STEPS.length && (
-              <ChevronRightIcon className="w-4 h-4 text-muted-foreground" />
-            )}
-          </div>
-        );
-      })}
-    </div>
+    <ol aria-label="Booking steps" className="my-8 grid grid-cols-3 gap-2 sm:gap-4">
+      {["Provider", "Visit & time", "Review"].map((label, i) => (
+        <li
+          key={label}
+          aria-current={i + 1 === currentStep ? "step" : undefined}
+          className={`flex items-center gap-1.5 border-b-2 pb-4 text-xs font-semibold sm:gap-3 sm:text-base ${currentStep > i ? "border-primary text-primary" : "text-muted-foreground"}`}
+        >
+          <span
+            className={`grid size-5 shrink-0 place-items-center rounded-full text-[11px] sm:size-8 sm:text-sm ${currentStep > i ? "bg-primary text-white" : "bg-[#e9e7f2]"}`}
+          >
+            {currentStep > i + 1 ? <Check size={14} /> : i + 1}
+          </span>
+          {label}
+        </li>
+      ))}
+    </ol>
   );
 }
-export default ProgressSteps;

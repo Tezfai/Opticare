@@ -1,144 +1,73 @@
-import { useBookedTimeSlots } from "@/hooks/use-appointment";
-import { APPOINTMENT_TYPES, getAvailableTimeSlots, getNext5Days } from "@/lib/utils";
+import { ArrowRight } from "lucide-react";
+import { useAvailableTimes } from "@/hooks/use-appointment";
+import type { Preference } from "@/lib/visit-plan";
 import { Button } from "../ui/button";
-import { ChevronLeftIcon, ClockIcon } from "lucide-react";
-import { Card, CardContent } from "../ui/card";
+import DoctorInfo, { type Provider } from "./DoctorInfo";
+import SlotPicker from "./SlotPicker";
+import { ServicePicker } from "./VisitOptions";
 
-interface TimeSelectionStepProps {
-  selectedDoctorId: string;
-  selectedDate: string;
-  selectedTime: string;
-  selectedType: string;
-  onDateChange: (date: string) => void;
-  onTimeChange: (time: string) => void;
-  onTypeChange: (type: string) => void;
+interface Props {
+  doctor: Provider;
+  date: string;
+  time: string;
+  typeId: string;
+  preference: Preference;
+  onDate: (date: string) => void;
+  onTime: (time: string) => void;
+  onType: (id: string) => void;
   onBack: () => void;
   onContinue: () => void;
 }
 
-function TimeSelectionStep({
+export default function TimeSelectionStep({
+  doctor,
+  date,
+  time,
+  typeId,
+  preference,
+  onDate,
+  onTime,
+  onType,
   onBack,
   onContinue,
-  onDateChange,
-  onTimeChange,
-  onTypeChange,
-  selectedDate,
-  selectedDoctorId,
-  selectedTime,
-  selectedType,
-}: TimeSelectionStepProps) {
-  const { data: bookedTimeSlots = [] } = useBookedTimeSlots(selectedDoctorId, selectedDate);
-
-  const availableDates = getNext5Days();
-  const availableTimeSlots = getAvailableTimeSlots();
-
-  const handleDateSelect = (date: string) => {
-    onDateChange(date);
-    // reset time when the date changes
-    onTimeChange("");
-  };
+}: Props) {
+  const { data: slots, isFetching, isError, refetch } = useAvailableTimes(doctor.id, date, typeId);
 
   return (
-    <div className="space-y-6">
-      {/* header with back button */}
-      <div className="flex items-center gap-4 mb-6">
-        <Button variant="ghost" onClick={onBack}>
-          <ChevronLeftIcon className="w-4 h-4 mr-2" />
-          Back
+    <section className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <DoctorInfo doctor={doctor} />
+        <Button variant="link" onClick={onBack}>
+          Change provider
         </Button>
-
-        <h2 className="text-2xl font-semibold">Select Date & Time</h2>
       </div>
-
-      <div className="grid lg:grid-cols-2 gap-8">
-        {/* appointment type selection */}
-        <div className="space-y-4">
-          <h3 className="text-lg font-medium">Appointment Type</h3>
-          <div className="space-y-3">
-            {APPOINTMENT_TYPES.map((type) => (
-              <Card
-                key={type.id}
-                className={`cursor-pointer transition-all hover:shadow-sm ${
-                  selectedType === type.id ? "ring-2 ring-primary" : ""
-                }`}
-                onClick={() => onTypeChange(type.id)}
-              >
-                <CardContent className="p-4">
-                  <div className="flex justify-between items-center">
-                    <div>
-                      <h4 className="font-medium">{type.name}</h4>
-                      <p className="text-sm text-muted-foreground">{type.duration}</p>
-                    </div>
-                    <span className="font-semibold text-primary">{type.price}</span>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
+      <div className="grid gap-5 md:grid-cols-[.9fr_1.1fr]">
+        <div className="space-y-3 rounded-3xl border bg-white p-5 sm:p-7">
+          <h2 className="mb-5 text-xl font-semibold">Visit type</h2>
+          <ServicePicker typeId={typeId} onType={onType} />
         </div>
-
-        {/* date & time selection */}
-        <div className="space-y-4">
-          <h3 className="text-lg font-medium">Available Dates</h3>
-
-          {/* date Selection */}
-          <div className="grid grid-cols-2 gap-3">
-            {availableDates.map((date) => (
-              <Button
-                key={date}
-                variant={selectedDate === date ? "default" : "outline"}
-                onClick={() => handleDateSelect(date)}
-                className="h-auto p-3"
-              >
-                <div className="text-center">
-                  <div className="font-medium">
-                    {new Date(date).toLocaleDateString("en-US", {
-                      weekday: "short",
-                      month: "short",
-                      day: "numeric",
-                    })}
-                  </div>
-                </div>
-              </Button>
-            ))}
-          </div>
-
-          {/* time Selection (only show when date is selected) */}
-          {selectedDate && (
-            <div className="space-y-3">
-              <h4 className="font-medium">Available Times</h4>
-              <div className="grid grid-cols-3 gap-2">
-                {availableTimeSlots.map((time) => {
-                  const isBooked = bookedTimeSlots.includes(time);
-                  return (
-                    <Button
-                      key={time}
-                      variant={selectedTime === time ? "default" : "outline"}
-                      onClick={() => !isBooked && onTimeChange(time)}
-                      size="sm"
-                      disabled={isBooked}
-                      className={isBooked ? "opacity-50 cursor-not-allowed" : ""}
-                    >
-                      <ClockIcon className="w-3 h-3 mr-1" />
-                      {time}
-                      {isBooked && " (Booked)"}
-                    </Button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
+        <div className="flex flex-col rounded-3xl border bg-white p-5 sm:p-7">
+          <h2 className="mb-5 text-xl font-semibold">Date &amp; time</h2>
+          <SlotPicker
+            date={date}
+            time={time}
+            onDate={onDate}
+            onTime={onTime}
+            slots={slots}
+            checking={isFetching}
+            failed={isError}
+            retry={refetch}
+            preference={preference}
+          />
+          <Button
+            className="mt-auto h-12"
+            disabled={isFetching || isError || !slots?.includes(time)}
+            onClick={onContinue}
+          >
+            Review booking <ArrowRight />
+          </Button>
         </div>
       </div>
-
-      {/* continue button (only show when all selections are made) */}
-      {selectedType && selectedDate && selectedTime && (
-        <div className="flex justify-end">
-          <Button onClick={onContinue}>Review Booking</Button>
-        </div>
-      )}
-    </div>
+    </section>
   );
 }
-
-export default TimeSelectionStep;

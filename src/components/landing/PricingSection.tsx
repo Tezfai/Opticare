@@ -1,194 +1,96 @@
-"use client";
-
-import { Button } from "@/components/ui/button";
 import { SignUpButton } from "@clerk/nextjs";
+import { ArrowRight, ChevronDown } from "lucide-react";
+import { APPOINTMENT_TYPES } from "@/lib/schedule";
 
-import { CheckCircleIcon } from "lucide-react";
+const plans = [
+  {
+    name: "Free",
+    price: "$0",
+    body: "Browse providers, book visits and manage your appointments.",
+    action: "Book appointment",
+  },
+  {
+    name: "AI Basic",
+    price: "$9",
+    body: "Add voice conversations with Opti for occasional questions between visits.",
+    action: "View AI Basic",
+  },
+  {
+    name: "AI Pro",
+    price: "$19",
+    body: "Talk to Opti more often and follow the live transcript during each call.",
+    action: "View AI Pro",
+  },
+];
 
-function PricingSection() {
+export default function PricingSection() {
   return (
-    <section className="relative py-32 px-6 overflow-hidden bg-gradient-to-b from-background via-muted/3 to-background">
-      {/* Grid Background Pattern */}
-      <div className="absolute inset-0">
-        <div className="absolute inset-0 bg-gradient-to-br from-background via-muted/5 to-primary/5">
-          <div className="absolute inset-0 bg-[linear-gradient(to_right,#e2e8f0_1px,transparent_1px),linear-gradient(to_bottom,#e2e8f0_1px,transparent_1px)] bg-[size:3rem_3rem] [mask-image:radial-gradient(ellipse_75%_50%_at_50%_50%,#000_50%,transparent_85%)] opacity-20"></div>
-        </div>
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,hsl(var(--primary)/0.06),transparent_70%)]"></div>
-      </div>
-
-      <div className="relative z-10 max-w-7xl mx-auto">
-        {/* Header */}
-        <div className="text-center mb-20">
-          <div className="inline-flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-primary/5 to-primary/10 rounded-full border border-primary/10 backdrop-blur-sm mb-6">
-            <span className="w-2 h-2 bg-primary rounded-full animate-pulse"></span>
-            <span className="text-sm font-medium text-primary">Simple Pricing</span>
-          </div>
-          <h2 className="text-4xl md:text-5xl lg:text-6xl font-bold mb-6 tracking-tight">
-            <span className="bg-gradient-to-br from-foreground to-foreground/70 bg-clip-text text-transparent">
-              Choose your
-            </span>
-            <br />
-            <span className="bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent">
-              AI vision plan
-            </span>
-          </h2>
-          <p className="text-xl text-muted-foreground max-w-3xl mx-auto leading-relaxed">
-            Book appointments for free and upgrade for unlimited AI consultations. Perfect for
-            ongoing vision care.
-          </p>
-        </div>
-
-        {/* Pricing Cards */}
-        <div className="grid lg:grid-cols-3 gap-8 max-w-6xl mx-auto">
-          {/* Free Plan */}
-          <div className="relative group">
-            <div className="relative bg-gradient-to-br from-card/90 to-card/60 backdrop-blur-xl rounded-3xl p-8 border border-border/50 hover:border-primary/30 transition-all duration-500 hover:shadow-2xl hover:shadow-primary/10">
-              <div className="space-y-6">
-                <div className="space-y-3">
-                  <h3 className="text-2xl font-bold">Free</h3>
-                  <div className="flex items-end gap-1">
-                    <span className="text-4xl font-bold">$0</span>
-                    <span className="text-muted-foreground mb-1">/month</span>
-                  </div>
-                  <p className="text-muted-foreground">Essential eye appointment booking</p>
-                </div>
-                <SignUpButton mode="modal">
-                  <Button className="w-full py-3 bg-gradient-to-r from-muted to-muted/80 text-foreground rounded-xl font-semibold">
-                    Get Started Free
-                  </Button>
-                </SignUpButton>
-
-                <div className="space-y-4">
-                  <div className="flex items-start gap-3">
-                    <CheckCircleIcon className="w-5 h-5 text-primary mt-0.5 shrink-0" />
-                    <span className="text-sm">Unlimited appointment booking</span>
-                  </div>
-                  <div className="flex items-start gap-3">
-                    <CheckCircleIcon className="w-5 h-5 text-primary mt-0.5 shrink-0" />
-                    <span className="text-sm">Find eye doctors in your area</span>
-                  </div>
-                  <div className="flex items-start gap-3">
-                    <CheckCircleIcon className="w-5 h-5 text-primary mt-0.5 shrink-0" />
-                    <span className="text-sm">Basic text chat support</span>
-                  </div>
-                  <div className="flex items-start gap-3">
-                    <CheckCircleIcon className="w-5 h-5 text-primary mt-0.5 shrink-0" />
-                    <span className="text-sm">Appointment reminders</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Pro Plan - Featured */}
-          <div className="relative group">
-            {/* Popular Badge */}
-            <div className="absolute -top-4 left-1/2 transform -translate-x-1/2 z-20">
-              <div className="bg-gradient-to-r from-primary to-primary/80 text-primary-foreground px-4 py-2 rounded-full text-sm font-semibold shadow-lg">
-                Most Popular
-              </div>
-            </div>
-
-            <div className="relative bg-gradient-to-br from-card/95 to-card/70 backdrop-blur-xl rounded-3xl p-8 border-2 border-primary/30 hover:border-primary/50 transition-all duration-500 shadow-xl hover:shadow-2xl hover:shadow-primary/20 scale-105">
-              <div className="space-y-6">
-                <div className="space-y-3">
-                  <h3 className="text-2xl font-bold">AI Basic</h3>
-                  <div className="flex items-end gap-1">
-                    <span className="text-4xl font-bold bg-gradient-to-r from-primary to-primary/80 bg-clip-text text-transparent">
-                      $9
-                    </span>
-                    <span className="text-muted-foreground mb-1">/month</span>
-                  </div>
-                  <p className="text-muted-foreground">AI consultations + appointment booking</p>
-                </div>
-
-                <Button className="w-full py-3 bg-gradient-to-r from-primary to-primary/90 hover:from-primary/95 hover:to-primary/85 text-primary-foreground rounded-xl font-semibold shadow-lg hover:shadow-xl transition-all duration-300">
-                  Start AI Basic
-                </Button>
-
-                <div className="space-y-4">
-                  <div className="flex items-start gap-3">
-                    <CheckCircleIcon className="w-5 h-5 text-primary mt-0.5 shrink-0" />
-                    <span className="text-sm">Everything in Free</span>
-                  </div>
-                  <div className="flex items-start gap-3">
-                    <CheckCircleIcon className="w-5 h-5 text-primary mt-0.5 shrink-0" />
-                    <span className="text-sm">10 AI voice calls per month</span>
-                  </div>
-                  <div className="flex items-start gap-3">
-                    <CheckCircleIcon className="w-5 h-5 text-primary mt-0.5 shrink-0" />
-                    <span className="text-sm">AI vision guidance & advice</span>
-                  </div>
-                  <div className="flex items-start gap-3">
-                    <CheckCircleIcon className="w-5 h-5 text-primary mt-0.5 shrink-0" />
-                    <span className="text-sm">Symptom assessment</span>
-                  </div>
-                  <div className="flex items-start gap-3">
-                    <CheckCircleIcon className="w-5 h-5 text-primary mt-0.5 shrink-0" />
-                    <span className="text-sm">Priority support</span>
-                  </div>
-                  <div className="flex items-start gap-3">
-                    <CheckCircleIcon className="w-5 h-5 text-primary mt-0.5 shrink-0" />
-                    <span className="text-sm">Call history & recordings</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Enterprise Plan */}
-          <div className="relative group">
-            <div className="relative bg-gradient-to-br from-card/90 to-card/60 backdrop-blur-xl rounded-3xl p-8 border border-border/50 hover:border-primary/30 transition-all duration-500 hover:shadow-2xl hover:shadow-primary/10">
-              <div className="space-y-6">
-                <div className="space-y-3">
-                  <h3 className="text-2xl font-bold">AI Pro</h3>
-                  <div className="flex items-end gap-1">
-                    <span className="text-4xl font-bold">$19</span>
-                    <span className="text-muted-foreground mb-1">/month</span>
-                  </div>
-                  <p className="text-muted-foreground">Unlimited AI consultations</p>
-                </div>
-
-                <Button
-                  variant="outline"
-                  className="w-full py-3 border-2 border-primary/20 hover:border-primary/40 hover:bg-primary/5 rounded-xl font-semibold transition-all duration-300"
+    <section className="site-width py-16 md:py-24" id="pricing">
+      <h2 className="home-title text-center">Choose your plan</h2>
+      <p className="mx-auto mt-4 max-w-xl text-center text-muted-foreground">
+        Booking is free. Visit fees are separate and shown before you confirm.
+      </p>
+      <div className="mt-10 grid gap-5 md:grid-cols-3">
+        {plans.map(({ name, price, body, action }) => {
+          const destination = "/pro";
+          return (
+            <article
+              key={name}
+              className="flex flex-col rounded-3xl border bg-white p-7 even:border-primary/40 even:bg-[#faf9ff]"
+            >
+              <h3 className="text-xl font-semibold">{name}</h3>
+              <p className="my-5 text-muted-foreground">
+                <span className="text-4xl font-semibold tracking-tight text-foreground">
+                  {price}
+                </span>{" "}
+                / month
+              </p>
+              <p className="mb-7 flex-1 leading-relaxed text-muted-foreground">{body}</p>
+              {name === "Free" ? (
+                <a className="home-button" href="#plan">
+                  Plan a visit <ArrowRight size={17} />
+                </a>
+              ) : (
+                <SignUpButton
+                  mode="modal"
+                  forceRedirectUrl={destination}
+                  signInForceRedirectUrl={destination}
                 >
-                  Upgrade to AI Pro
-                </Button>
-
-                <div className="space-y-4">
-                  <div className="flex items-start gap-3">
-                    <CheckCircleIcon className="w-5 h-5 text-primary mt-0.5 shrink-0" />
-                    <span className="text-sm">Everything in AI Basic</span>
-                  </div>
-                  <div className="flex items-start gap-3">
-                    <CheckCircleIcon className="w-5 h-5 text-primary mt-0.5 shrink-0" />
-                    <span className="text-sm">Unlimited AI voice calls</span>
-                  </div>
-                  <div className="flex items-start gap-3">
-                    <CheckCircleIcon className="w-5 h-5 text-primary mt-0.5 shrink-0" />
-                    <span className="text-sm">Advanced AI vision analysis</span>
-                  </div>
-                  <div className="flex items-start gap-3">
-                    <CheckCircleIcon className="w-5 h-5 text-primary mt-0.5 shrink-0" />
-                    <span className="text-sm">Personalized care plans</span>
-                  </div>
-                  <div className="flex items-start gap-3">
-                    <CheckCircleIcon className="w-5 h-5 text-primary mt-0.5 shrink-0" />
-                    <span className="text-sm">24/7 priority AI support</span>
-                  </div>
-                  <div className="flex items-start gap-3">
-                    <CheckCircleIcon className="w-5 h-5 text-primary mt-0.5 shrink-0" />
-                    <span className="text-sm">Detailed health reports</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+                  <button
+                    type="button"
+                    className={`home-button ${name === "AI Basic" ? "primary" : ""}`}
+                  >
+                    {action}
+                    <ArrowRight size={17} />
+                  </button>
+                </SignUpButton>
+              )}
+            </article>
+          );
+        })}
       </div>
+      <details className="group mt-6 rounded-2xl border px-6">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-2 py-5 font-semibold [&::-webkit-details-marker]:hidden">
+          Compare visit fees and durations
+          <ChevronDown className="size-5 text-primary group-open:rotate-180" />
+        </summary>
+        <dl className="pb-4">
+          {APPOINTMENT_TYPES.map((service) => (
+            <div
+              className="flex items-center justify-between gap-4 border-t py-3 text-sm sm:text-base"
+              key={service.id}
+            >
+              <dt>{service.name}</dt>
+              <dd className="flex shrink-0 gap-4 text-muted-foreground">
+                {service.duration} min{" "}
+                <strong className="w-12 text-right font-semibold text-foreground">
+                  {service.price}
+                </strong>
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </details>
     </section>
   );
 }
-
-export default PricingSection;

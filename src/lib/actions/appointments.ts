@@ -1,179 +1,273 @@
 "use server";
 
-import { auth } from "@clerk/nextjs/server";
+import { auth, currentUser } from "@clerk/nextjs/server";
+import { Prisma } from "@prisma/client";
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { requireAdmin } from "../admin";
 import { prisma } from "../prisma";
-import { AppointmentStatus } from "@prisma/client";
+import { sendConfirmation } from "../resend";
+import { APPOINTMENT_TYPES, bookingDays, canCancel, openSlots, visitDuration } from "../schedule";
+import { getPatient } from "./users";
 
-function transformAppointment(appointment: any) {
+const visitFields = {
+  id: true,
+  date: true,
+  updatedAt: true,
+  time: true,
+  status: true,
+  duration: true,
+  reason: true,
+  doctor: { select: { name: true, gender: true, phone: true } },
+} satisfies Prisma.AppointmentSelect;
+
+type Visit = Prisma.AppointmentGetPayload<{ select: typeof visitFields }>;
+
+function serialize({ doctor, updatedAt, ...visit }: Visit) {
   return {
-    ...appointment,
-    patientName: `${appointment.user.firstName || ""} ${appointment.user.lastName || ""}`.trim(),
-    patientEmail: appointment.user.email,
-    doctorName: appointment.doctor.name,
-    doctorImageUrl: appointment.doctor.imageUrl || "",
-    doctorGender: appointment.doctor.gender,
-    date: appointment.date.toISOString().split("T")[0],
+    ...visit,
+    version: updatedAt.getTime(),
+    date: visit.date.toISOString().slice(0, 10),
+    duration: visitDuration(visit),
+    doctorName: doctor.name,
+    doctorGender: doctor.gender,
+    doctorPhone: doctor.phone,
   };
 }
 
-export async function getAppointments() {
-  try {
-    const appointments = await prisma.appointment.findMany({
-      include: {
-        user: {
-          select: {
-            firstName: true,
-            lastName: true,
-            email: true,
-          },
-        },
-        doctor: { select: { name: true, imageUrl: true, gender: true } },
-      },
-      orderBy: { createdAt: "desc" },
-    });
+async function signedInId() {
+  const { userId } = await auth();
+  if (!userId) throw new Error("Sign in required");
+  return userId;
+}
 
-    return appointments.map(transformAppointment);
-  } catch (error) {
-    console.log("Error fetching appointments:", error);
-    throw new Error("Failed to fetch appointments");
-  }
+export async function getAppointments() {
+  await requireAdmin();
+  const visits = await prisma.appointment.findMany({
+    select: { ...visitFields, user: { select: { firstName: true, lastName: true, email: true } } },
+    orderBy: { createdAt: "desc" },
+  });
+  return visits.map(({ user, ...visit }) => ({
+    ...serialize(visit),
+    patientName: [user.firstName, user.lastName].filter(Boolean).join(" "),
+    patientEmail: user.email,
+  }));
 }
 
 export async function getUserAppointments() {
-  try {
-    // get authenticated user from Clerk
-    const { userId } = await auth();
-    if (!userId) throw new Error("You must be logged in to view appointments");
+  const clerkId = await signedInId();
+  const visits = await prisma.appointment.findMany({
+    where: { user: { clerkId } },
+    select: visitFields,
+    orderBy: [{ date: "asc" }, { time: "asc" }],
+  });
+  return visits.map(serialize);
+}
 
-    // find user by clerkId from authenticated session
-    const user = await prisma.user.findUnique({ where: { clerkId: userId } });
-    if (!user) throw new Error("User not found. Please ensure your account is properly set up.");
+const day = z.string().refine((value) => bookingDays().includes(value));
+const startTime = z.string().regex(/^\d{2}:\d{2}$/);
+const selection = z.object({
+  doctorId: z.string().min(1).max(128),
+  date: day,
+  typeId: z.string(),
+});
+const booking = selection.extend({ time: startTime });
+const target = z.object({
+  id: z.string().min(1).max(128),
+  version: z.number().int().min(0).max(8640000000000000),
+});
+const newDay = target.extend({ date: day });
+const move = newDay.extend({ time: startTime });
 
-    const appointments = await prisma.appointment.findMany({
-      where: { userId: user.id },
-      include: {
-        user: { select: { firstName: true, lastName: true, email: true } },
-        doctor: { select: { name: true, imageUrl: true, gender: true } },
-      },
-      orderBy: [{ date: "asc" }, { time: "asc" }],
-    });
-
-    return appointments.map(transformAppointment);
-  } catch (error) {
-    console.error("Error fetching user appointments:", error);
-    throw new Error("Failed to fetch user appointments");
+// PostgreSQL serializable isolation protects both calendars, including conflicts
+// with concurrent bookings at other start times or with different providers.
+async function serializable<T>(work: (db: Prisma.TransactionClient) => Promise<T>) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await prisma.$transaction(work, {
+        isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+      });
+    } catch (error) {
+      if (
+        attempt < 2 &&
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === "P2034"
+      )
+        continue;
+      throw error;
+    }
   }
 }
 
-export async function getUserAppointmentStats() {
-  try {
-    const { userId } = await auth();
-    if (!userId) throw new Error("You must be authenticated");
-
-    const user = await prisma.user.findUnique({ where: { clerkId: userId } });
-
-    if (!user) throw new Error("User not found");
-
-    // these calls will run in parallel, instead of waiting each other
-    const [totalCount, completedCount] = await Promise.all([
-      prisma.appointment.count({
-        where: { userId: user.id },
-      }),
-      prisma.appointment.count({
-        where: {
-          userId: user.id,
-          status: "COMPLETED",
-        },
-      }),
-    ]);
-
-    return {
-      totalAppointments: totalCount,
-      completedAppointments: completedCount,
-    };
-  } catch (error) {
-    console.error("Error fetching user appointment stats:", error);
-    return { totalAppointments: 0, completedAppointments: 0 };
-  }
+async function availableTimes(
+  db: Prisma.TransactionClient,
+  clerkId: string,
+  doctorId: string,
+  date: string,
+  duration: number,
+  exceptId?: string,
+) {
+  const doctor = await db.doctor.findUnique({
+    where: { id: doctorId },
+    select: { isActive: true },
+  });
+  if (!doctor?.isActive) return null;
+  const busy = await db.appointment.findMany({
+    where: {
+      date: new Date(date),
+      status: { in: ["CONFIRMED", "COMPLETED"] },
+      OR: [{ doctorId }, { user: { clerkId } }],
+      ...(exceptId ? { id: { not: exceptId } } : {}),
+    },
+    select: { time: true, duration: true, reason: true },
+  });
+  return openSlots(duration, busy);
 }
 
-export async function getBookedTimeSlots(doctorId: string, date: string) {
-  try {
-    const appointments = await prisma.appointment.findMany({
-      where: {
+export async function getAvailableTimes(input: z.infer<typeof selection>) {
+  const clerkId = await signedInId();
+  const { doctorId, date, typeId } = selection.parse(input);
+  const service = APPOINTMENT_TYPES.find((type) => type.id === typeId);
+  if (!service) return [];
+  return (await availableTimes(prisma, clerkId, doctorId, date, service.duration)) ?? [];
+}
+
+export async function bookAppointment(input: z.infer<typeof booking>) {
+  const clerkId = await signedInId();
+  const parsed = booking.safeParse(input);
+  if (!parsed.success) return { error: "invalid" } as const;
+  const { date, time, doctorId, typeId } = parsed.data;
+  const service = APPOINTMENT_TYPES.find((type) => type.id === typeId);
+  if (!service) return { error: "invalid" } as const;
+  const patient = await getPatient();
+  const visit = await serializable(async (tx) => {
+    const times = await availableTimes(tx, clerkId, doctorId, date, service.duration);
+    if (!times?.includes(time)) return null;
+    return tx.appointment.create({
+      data: {
+        userId: patient.id,
         doctorId,
         date: new Date(date),
-        status: {
-          in: ["CONFIRMED", "COMPLETED"], // consider both confirmed and completed appointments as blocking
-        },
+        time,
+        reason: service.name,
+        duration: service.duration,
       },
-      select: { time: true },
+      select: visitFields,
     });
+  });
 
-    return appointments.map((appointment) => appointment.time);
-  } catch (error) {
-    console.error("Error fetching booked time slots:", error);
-    return []; // return empty array if there's an error
-  }
+  if (!visit) return { error: "unavailable" } as const;
+  const appointment = serialize(visit);
+  const emailSent = await sendConfirmation(patient.verifiedEmail, appointment, service);
+  revalidatePath("/dashboard");
+  return { appointment, emailSent } as const;
 }
 
-interface BookAppointmentInput {
-  doctorId: string;
-  date: string;
-  time: string;
-  reason?: string;
+// A tab opened before a reschedule must never change the new time by accident.
+function ownedVisit(clerkId: string, { id, version }: z.infer<typeof target>) {
+  return { id, user: { clerkId }, status: "CONFIRMED", updatedAt: new Date(version) } as const;
 }
 
-export async function bookAppointment(input: BookAppointmentInput) {
-  try {
-    const { userId } = await auth();
-    if (!userId) throw new Error("You must be logged in to book an appointment");
-
-    if (!input.doctorId || !input.date || !input.time) {
-      throw new Error("Doctor, date, and time are required");
-    }
-
-    const user = await prisma.user.findUnique({ where: { clerkId: userId } });
-    if (!user) throw new Error("User not found. Please ensure your account is properly set up.");
-
-    const appointment = await prisma.appointment.create({
-      data: {
-        userId: user.id,
-        doctorId: input.doctorId,
-        date: new Date(input.date),
-        time: input.time,
-        reason: input.reason || "General consultation",
-        status: "CONFIRMED",
-      },
-      include: {
-        user: {
-          select: {
-            firstName: true,
-            lastName: true,
-            email: true,
-          },
-        },
-        doctor: { select: { name: true, imageUrl: true, gender: true } },
-      },
-    });
-
-    return transformAppointment(appointment);
-  } catch (error) {
-    console.error("Error booking appointment:", error);
-    throw new Error("Failed to book appointment. Please try again later.");
-  }
+async function replacementTimes(
+  db: Prisma.TransactionClient,
+  clerkId: string,
+  input: z.infer<typeof newDay>,
+) {
+  const visit = await db.appointment.findFirst({
+    where: ownedVisit(clerkId, input),
+    select: { ...visitFields, doctorId: true },
+  });
+  if (!visit || !canCancel(serialize(visit))) return { error: "changed" } as const;
+  const times = await availableTimes(
+    db,
+    clerkId,
+    visit.doctorId,
+    input.date,
+    visitDuration(visit),
+    visit.id,
+  );
+  if (!times) return { error: "inactive" } as const;
+  const sameDay = visit.date.getTime() === new Date(input.date).getTime();
+  return { slots: times.filter((slot) => !sameDay || slot !== visit.time) } as const;
 }
 
-export async function updateAppointmentStatus(input: { id: string; status: AppointmentStatus }) {
-  try {
-    const appointment = await prisma.appointment.update({
-      where: { id: input.id },
-      data: { status: input.status },
-    });
+export async function getRescheduleTimes(input: z.infer<typeof newDay>) {
+  const clerkId = await signedInId();
+  const parsed = newDay.safeParse(input);
+  if (!parsed.success) return { error: "invalid", slots: undefined } as const;
+  return replacementTimes(prisma, clerkId, parsed.data);
+}
 
-    return appointment;
-  } catch (error) {
-    console.error("Error updating appointment:", error);
-    throw new Error("Failed to update appointment");
-  }
+export async function rescheduleAppointment(input: z.infer<typeof move>) {
+  const clerkId = await signedInId();
+  const parsed = move.safeParse(input);
+  if (!parsed.success) return { error: "invalid" } as const;
+  const { date, time } = parsed.data;
+  const result = await serializable(async (tx) => {
+    const available = await replacementTimes(tx, clerkId, parsed.data);
+    if (available.error) return available;
+    if (!available.slots.includes(time)) return { error: "unavailable" } as const;
+    // A single conditional update preserves the visit ID and never releases
+    // the original slot unless the replacement can commit.
+    const visit = await tx.appointment.update({
+      where: ownedVisit(clerkId, parsed.data),
+      data: { date: new Date(date), time },
+      select: visitFields,
+    });
+    return { appointment: serialize(visit) } as const;
+  });
+
+  if (result.error) return result;
+  const { appointment } = result;
+  revalidatePath("/dashboard");
+  const patient = await currentUser().catch(() => null);
+  const primary = patient?.primaryEmailAddress;
+  const email =
+    patient?.id === clerkId && primary?.verification?.status === "verified"
+      ? primary.emailAddress
+      : null;
+  const service = APPOINTMENT_TYPES.find((type) => type.name === appointment.reason);
+  const emailSent = await sendConfirmation(
+    email,
+    appointment,
+    {
+      name: service?.name ?? "Eye appointment",
+      duration: appointment.duration,
+      price: service?.price,
+    },
+    appointment.version,
+  );
+  return { appointment, emailSent } as const;
+}
+
+export async function cancelAppointment(input: z.infer<typeof target>) {
+  const clerkId = await signedInId();
+  const where = ownedVisit(clerkId, target.parse(input));
+  const visit = await prisma.appointment.findFirst({ where, select: visitFields });
+  if (!visit || !canCancel(serialize(visit))) return false;
+  const changed = await prisma.appointment.updateMany({
+    where,
+    data: { status: "CANCELLED" },
+  });
+  revalidatePath("/dashboard");
+  return changed.count === 1;
+}
+
+export async function updateAppointmentStatus(input: {
+  id: string;
+  status: "CONFIRMED" | "COMPLETED";
+}) {
+  await requireAdmin();
+  const { id, status } = z
+    .object({
+      id: z.string().min(1),
+      status: z.enum(["CONFIRMED", "COMPLETED"]),
+    })
+    .parse(input);
+  // Never reopen a cancelled appointment. Its time may already have been taken.
+  await prisma.appointment.update({
+    where: { id, status: { not: "CANCELLED" } },
+    data: { status },
+  });
+  revalidatePath("/dashboard");
 }

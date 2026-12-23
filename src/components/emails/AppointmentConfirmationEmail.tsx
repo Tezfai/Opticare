@@ -4,7 +4,6 @@ import {
   Head,
   Heading,
   Html,
-  Img,
   Link,
   Preview,
   Section,
@@ -17,7 +16,8 @@ interface AppointmentConfirmationEmailProps {
   appointmentTime: string;
   appointmentType: string;
   duration: string;
-  price: string;
+  price?: string;
+  rescheduled: boolean;
 }
 
 function AppointmentConfirmationEmail({
@@ -27,30 +27,27 @@ function AppointmentConfirmationEmail({
   appointmentType,
   duration,
   price,
+  rescheduled,
 }: AppointmentConfirmationEmailProps) {
+  const heading = rescheduled ? "Appointment rescheduled" : "Appointment confirmed";
   return (
     <Html>
       <Head />
-      <Preview>Your eye-care appointment has been confirmed</Preview>
+      <Preview>{heading}</Preview>
       <Body style={main}>
         <Container style={container}>
           <Section style={logoContainer}>
-            <Img
-              src={`${process.env.NEXT_PUBLIC_APP_URL}/logo6.png`}
-              width="50"
-              height="50"
-              alt="Opticare"
-              style={logo}
-            />
             <Text style={logoText}>Opticare</Text>
           </Section>
 
-          <Heading style={h1}>Appointment Confirmed!</Heading>
+          <Heading style={h1}>{heading}</Heading>
 
           <Text style={text}>Hi there,</Text>
 
           <Text style={text}>
-            Your eye-care appointment has been successfully booked. Here are the details:
+            {rescheduled
+              ? "Your appointment has moved. Please update any calendar reminders to the new date and time below."
+              : "We’ve booked your visit at Opticare Center."}
           </Text>
 
           <Section style={appointmentDetails}>
@@ -69,32 +66,34 @@ function AppointmentConfirmationEmail({
             <Text style={detailLabel}>Duration</Text>
             <Text style={detailValue}>{duration}</Text>
 
-            <Text style={detailLabel}>Cost</Text>
-            <Text style={detailValue}>{price}</Text>
+            {price && (
+              <>
+                <Text style={detailLabel}>Cost</Text>
+                <Text style={detailValue}>{price}</Text>
+              </>
+            )}
 
             <Text style={detailLabel}>Location</Text>
             <Text style={detailValue}>Opticare Center</Text>
           </Section>
 
           <Text style={text}>
-            Please arrive 15 minutes early for your appointment. If you need to reschedule or
-            cancel, please contact us at least 24 hours in advance.
+            Please arrive 15 minutes early. You can reschedule or cancel from your dashboard at
+            least 24 hours before your visit. For later changes, contact your provider.
           </Text>
 
-          <Section style={buttonContainer}>
-            <Link style={button} href={process.env.NEXT_PUBLIC_APP_URL + "/appointments"}>
-              View My Appointments
-            </Link>
-          </Section>
+          {process.env.NEXT_PUBLIC_APP_URL && (
+            <Section style={buttonContainer}>
+              <Link style={button} href={`${process.env.NEXT_PUBLIC_APP_URL}/dashboard#visits`}>
+                View my appointments
+              </Link>
+            </Section>
+          )}
 
           <Text style={footer}>
             Best regards,
             <br />
             The Opticare Team
-          </Text>
-
-          <Text style={footerText}>
-            If you have any questions, please contact us at support@opticare.com
           </Text>
         </Container>
       </Body>
@@ -103,7 +102,6 @@ function AppointmentConfirmationEmail({
 }
 
 export default AppointmentConfirmationEmail;
-
 
 const main = {
   backgroundColor: "#ffffff",
@@ -122,16 +120,10 @@ const logoContainer = {
   marginBottom: "32px",
 };
 
-const logo = {
-  borderRadius: "8px",
-  display: "inline",
-  verticalAlign: "middle",
-};
-
 const logoText = {
   fontSize: "20px",
   fontWeight: "bold",
-  color: "#2563eb",
+  color: "#6836e9",
   margin: "0",
   display: "inline",
   marginLeft: "12px",
@@ -180,7 +172,7 @@ const buttonContainer = {
 };
 
 const button = {
-  backgroundColor: "#2563eb",
+  backgroundColor: "#6836e9",
   borderRadius: "6px",
   color: "#ffffff",
   fontSize: "16px",
@@ -196,12 +188,4 @@ const footer = {
   fontSize: "16px",
   lineHeight: "26px",
   margin: "32px 0 16px 0",
-};
-
-const footerText = {
-  color: "#6b7280",
-  fontSize: "14px",
-  lineHeight: "24px",
-  margin: "16px 0 0 0",
-  textAlign: "center" as const,
 };

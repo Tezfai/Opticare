@@ -1,28 +1,26 @@
-"use server";
-
 import { currentUser } from "@clerk/nextjs/server";
 import { prisma } from "../prisma";
 
-export async function syncUser() {
-  try {
-    const user = await currentUser();
-    if (!user) return;
+// Deep links and direct sign-ins may skip the landing page entirely.
+export async function getPatient() {
+  const user = await currentUser();
+  const email = user?.primaryEmailAddress;
+  if (!user || !email) throw new Error("Sign in with an email address to book.");
 
-    const existingUser = await prisma.user.findUnique({ where: { clerkId: user.id } });
-    if (existingUser) return existingUser;
-
-    const dbUser = await prisma.user.create({
-      data: {
-        clerkId: user.id,
-        firstName: user.firstName,
-        lastName: user.lastName,
-        email: user.emailAddresses[0].emailAddress,
-        phone: user.phoneNumbers[0]?.phoneNumber,
-      },
-    });
-
-    return dbUser;
-  } catch (error) {
-    console.log("Error in syncUser server action", error);
-  }
+  const profile = {
+    email: email.emailAddress,
+    firstName: user.firstName,
+    lastName: user.lastName,
+    phone: user.primaryPhoneNumber?.phoneNumber ?? null,
+  };
+  const patient = await prisma.user.upsert({
+    where: { clerkId: user.id },
+    create: { clerkId: user.id, ...profile },
+    update: profile,
+    select: { id: true },
+  });
+  return {
+    id: patient.id,
+    verifiedEmail: email.verification?.status === "verified" ? profile.email : null,
+  };
 }

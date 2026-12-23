@@ -1,195 +1,160 @@
 "use client";
 
+import { ArrowLeft } from "lucide-react";
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
 import { AppointmentConfirmationModal } from "@/components/appointments/AppointmentConfirmationModal";
 import BookingConfirmationStep from "@/components/appointments/BookingConfirmationStep";
+import type { Provider } from "@/components/appointments/DoctorInfo";
 import DoctorSelectionStep from "@/components/appointments/DoctorSelectionStep";
 import ProgressSteps from "@/components/appointments/ProgressSteps";
 import TimeSelectionStep from "@/components/appointments/TimeSelectionStep";
 import Navbar from "@/components/Navbar";
-import { useBookAppointment, useUserAppointments } from "@/hooks/use-appointment";
-import { APPOINTMENT_TYPES } from "@/lib/utils";
-import { format } from "date-fns";
-import { useState } from "react";
-import { toast } from "sonner";
+import { useBookAppointment } from "@/hooks/use-appointment";
+import { APPOINTMENT_TYPES } from "@/lib/schedule";
+import { type Preference, takePlan } from "@/lib/visit-plan";
 
-function AppointmentsPage() {
-  // state management for the booking process - this could be done with something like Zustand for larger apps
-  const [selectedDoctorId, setSelectedDoctorId] = useState<string | null>(null);
-  const [selectedDate, setSelectedDate] = useState("");
-  const [selectedTime, setSelectedTime] = useState("");
-  const [selectedType, setSelectedType] = useState("");
-  const [currentStep, setCurrentStep] = useState(1); // 1: select provider, 2: select time, 3: confirm
-  const [showConfirmationModal, setShowConfirmationModal] = useState(false);
-  const [bookedAppointment, setBookedAppointment] = useState<any>(null);
+export default function AppointmentsPage() {
+  const [doctor, setDoctor] = useState<Provider | null>(null);
+  const [date, setDate] = useState("");
+  const [time, setTime] = useState("");
+  const [typeId, setType] = useState("");
+  const [step, setStep] = useState(1);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const booking = useBookAppointment();
 
-  const bookAppointmentMutation = useBookAppointment();
-  const { data: userAppointments = [] } = useUserAppointments();
+  const [preference, setPreference] = useState<Preference>("Any time");
+  const service = APPOINTMENT_TYPES.find((type) => type.id === typeId);
 
-  const handleSelectDoctor = (doctorId: string) => {
-    setSelectedDoctorId(doctorId);
-
-    // reset the state when the provider changes
-    setSelectedDate("");
-    setSelectedTime("");
-    setSelectedType("");
-  };
-
-  const handleBookAppointment = async () => {
-    if (!selectedDoctorId || !selectedDate || !selectedTime) {
-      toast.error("Please fill in all required fields");
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("from") !== "planner") return;
+    const plan = takePlan();
+    url.searchParams.delete("from");
+    window.history.replaceState(null, "", url.href);
+    if (!plan) {
+      toast.info("Your visit plan expired. Choose a doctor to start a new booking.");
       return;
     }
+    setType(plan.typeId);
+    setDate(plan.date);
+    setPreference(plan.preference);
+  }, []);
 
-    const appointmentType = APPOINTMENT_TYPES.find((t) => t.id === selectedType);
+  function clearPlan() {
+    setDate("");
+    setTime("");
+    setType("");
+    setPreference("Any time");
+  }
 
-    bookAppointmentMutation.mutate(
+  function goTo(next: number) {
+    setStep(next);
+    heading.current?.focus({ preventScroll: true });
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }
+
+  function confirm() {
+    if (!doctor || !date || !time || !typeId || booking.isPending) return;
+    booking.mutate(
+      { doctorId: doctor.id, date, time, typeId },
       {
-        doctorId: selectedDoctorId,
-        date: selectedDate,
-        time: selectedTime,
-        reason: appointmentType?.name,
-      },
-      {
-        onSuccess: async (appointment) => {
-          // store the appointment details to show in the modal
-          setBookedAppointment(appointment);
-
-          try {
-            const emailResponse = await fetch("/api/send-appointment-email", {
-              method: "POST",
-              headers: {
-                "Content-Type": "application/json",
-              },
-              body: JSON.stringify({
-                userEmail: appointment.patientEmail,
-                doctorName: appointment.doctorName,
-                appointmentDate: format(new Date(appointment.date), "EEEE, MMMM d, yyyy"),
-                appointmentTime: appointment.time,
-                appointmentType: appointmentType?.name,
-                duration: appointmentType?.duration,
-                price: appointmentType?.price,
-              }),
-            });
-
-            if (!emailResponse.ok) console.error("Failed to send confirmation email");
-          } catch (error) {
-            console.error("Error sending confirmation email:", error);
+        onSuccess: (result) => {
+          if (result.error) {
+            toast.error("That time is no longer available. Please select another slot.");
+            if (result.error === "invalid") setDate("");
+            setTime("");
+            goTo(2);
+            return;
           }
-
-          // show the success modal
-          setShowConfirmationModal(true);
-
-          // reset form
-          setSelectedDoctorId(null);
-          setSelectedDate("");
-          setSelectedTime("");
-          setSelectedType("");
-          setCurrentStep(1);
+          setDoctor(null);
+          clearPlan();
+          goTo(1);
         },
-        onError: (error) => toast.error(`Failed to book appointment: ${error.message}`),
-      }
+        onError: () =>
+          toast.error("Couldn’t confirm the booking. Check your dashboard before trying again."),
+      },
     );
-  };
+  }
 
   return (
     <>
       <Navbar />
-
-      <div className="max-w-7xl mx-auto px-6 py-8 pt-24">
-        {/* header */}
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold mb-2">Book an Appointment</h1>
-          <p className="text-muted-foreground">Find and book with verified eye-care providers in your area</p>
+      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 md:py-12">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <h1
+            ref={heading}
+            tabIndex={-1}
+            className="text-3xl font-semibold tracking-tight outline-none sm:text-4xl"
+          >
+            Book an appointment
+          </h1>
+          <Link
+            href="/dashboard#visits"
+            className="flex items-center gap-2 text-sm font-medium text-primary hover:underline"
+          >
+            <ArrowLeft size={16} />
+            My appointments
+          </Link>
         </div>
-
-        <ProgressSteps currentStep={currentStep} />
-
-        {currentStep === 1 && (
+        <ProgressSteps currentStep={step} />
+        {step === 1 && (
           <DoctorSelectionStep
-            selectedDoctorId={selectedDoctorId}
-            onContinue={() => setCurrentStep(2)}
-            onSelectDoctor={handleSelectDoctor}
+            plan={date && service ? { date, typeId, preference } : null}
+            onPlan={(plan) => {
+              if (!plan) return clearPlan();
+              setType(plan.typeId);
+              setDate(plan.date);
+              setPreference(plan.preference);
+              setTime("");
+            }}
+            onSelect={(provider) => {
+              setDoctor(provider);
+              setTime("");
+              goTo(2);
+            }}
           />
         )}
-
-        {currentStep === 2 && selectedDoctorId && (
+        {step === 2 && doctor && (
           <TimeSelectionStep
-            selectedDoctorId={selectedDoctorId}
-            selectedDate={selectedDate}
-            selectedTime={selectedTime}
-            selectedType={selectedType}
-            onBack={() => setCurrentStep(1)}
-            onContinue={() => setCurrentStep(3)}
-            onDateChange={setSelectedDate}
-            onTimeChange={setSelectedTime}
-            onTypeChange={setSelectedType}
+            doctor={doctor}
+            date={date}
+            time={time}
+            typeId={typeId}
+            preference={preference}
+            onDate={(day) => {
+              setDate(day);
+              setTime("");
+            }}
+            onTime={setTime}
+            onType={(type) => {
+              setType(type);
+              setTime("");
+            }}
+            onBack={() => goTo(1)}
+            onContinue={() => goTo(3)}
           />
         )}
-
-        {currentStep === 3 && selectedDoctorId && (
+        {step === 3 && doctor && (
           <BookingConfirmationStep
-            selectedDoctorId={selectedDoctorId}
-            selectedDate={selectedDate}
-            selectedTime={selectedTime}
-            selectedType={selectedType}
-            isBooking={bookAppointmentMutation.isPending}
-            onBack={() => setCurrentStep(2)}
-            onModify={() => setCurrentStep(2)}
-            onConfirm={handleBookAppointment}
+            doctor={doctor}
+            date={date}
+            time={time}
+            typeId={typeId}
+            isBooking={booking.isPending}
+            onBack={() => goTo(2)}
+            onConfirm={confirm}
           />
         )}
-      </div>
-
-      {bookedAppointment && (
+      </main>
+      {booking.data?.appointment && (
         <AppointmentConfirmationModal
-          open={showConfirmationModal}
-          onOpenChange={setShowConfirmationModal}
-          appointmentDetails={{
-            doctorName: bookedAppointment.doctorName,
-            appointmentDate: format(new Date(bookedAppointment.date), "EEEE, MMMM d, yyyy"),
-            appointmentTime: bookedAppointment.time,
-            userEmail: bookedAppointment.patientEmail,
-          }}
+          visit={booking.data.appointment}
+          emailSent={booking.data.emailSent}
+          onClose={booking.reset}
         />
-      )}
-
-      {/* SHOW EXISTING APPOINTMENTS FOR THE CURRENT USER */}
-      {userAppointments.length > 0 && (
-        <div className="mb-8 max-w-7xl mx-auto px-6 py-8">
-          <h2 className="text-xl font-semibold mb-4">Your Upcoming Appointments</h2>
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {userAppointments.map((appointment) => (
-              <div key={appointment.id} className="bg-card border rounded-lg p-4 shadow-sm">
-                <div className="flex items-center gap-3 mb-3">
-                  <div className="size-10 bg-primary/10 rounded-full flex items-center justify-center">
-                    <img
-                      src={
-                        appointment.doctorGender === "FEMALE"
-                          ? "/doctor-female-default.svg"
-                          : "/doctor-male-default.svg"
-                      }
-                      alt={appointment.doctorName}
-                      className="size-10 rounded-full"
-                    />
-                  </div>
-                  <div>
-                    <p className="font-medium text-sm">{appointment.doctorName}</p>
-                    <p className="text-muted-foreground text-xs">{appointment.reason}</p>
-                  </div>
-                </div>
-                <div className="space-y-1 text-sm">
-                  <p className="text-muted-foreground">
-                    📅 {format(new Date(appointment.date), "MMM d, yyyy")}
-                  </p>
-                  <p className="text-muted-foreground">🕐 {appointment.time}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
       )}
     </>
   );
 }
-
-export default AppointmentsPage;

@@ -1,100 +1,59 @@
-import { APPOINTMENT_TYPES } from "@/lib/utils";
+import { APPOINTMENT_TYPES, CLINIC_TIME_LABEL, formatDay } from "@/lib/schedule";
 import { Button } from "../ui/button";
-import { ChevronLeftIcon } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
-import DoctorInfo from "./DoctorInfo";
+import DoctorInfo, { type Provider } from "./DoctorInfo";
 
-interface BookingConfirmationStepProps {
-  selectedDoctorId: string;
-  selectedDate: string;
-  selectedTime: string;
-  selectedType: string;
+interface Props {
+  doctor: Provider;
+  date: string;
+  time: string;
+  typeId: string;
   isBooking: boolean;
   onBack: () => void;
   onConfirm: () => void;
-  onModify: () => void;
 }
 
-function BookingConfirmationStep({
-  selectedDoctorId,
-  selectedDate,
-  selectedTime,
-  selectedType,
+export default function BookingConfirmationStep({
+  doctor,
+  date,
+  time,
+  typeId,
   isBooking,
   onBack,
   onConfirm,
-  onModify,
-}: BookingConfirmationStepProps) {
-  const appointmentType = APPOINTMENT_TYPES.find((t) => t.id === selectedType);
-
+}: Props) {
+  const type = APPOINTMENT_TYPES.find((item) => item.id === typeId);
+  if (!type) return null;
+  const details = [
+    ["Visit", type.name],
+    ["Date", formatDay(date)],
+    ["Time", `${time} · ${CLINIC_TIME_LABEL}`],
+    ["Duration", `${type.duration} minutes`],
+    ["Location", "Opticare Center"],
+    ["Visit fee", type.price],
+  ];
   return (
-    <div className="space-y-6">
-      {/* Header with back button */}
-      <div className="flex items-center gap-4 mb-6">
-        <Button variant="ghost" onClick={onBack}>
-          <ChevronLeftIcon className="w-4 h-4 mr-2" />
-          Back
-        </Button>
-        <h2 className="text-2xl font-semibold">Confirm Your Appointment</h2>
-      </div>
-
-      <Card className="max-w-2xl">
-        <CardHeader>
-          <CardTitle>Appointment Summary</CardTitle>
-        </CardHeader>
-
-        <CardContent className="space-y-4">
-          {/* doctor info */}
-          <DoctorInfo doctorId={selectedDoctorId} />
-
-          {/* appointment details */}
-          <div className="grid grid-cols-2 gap-4 pt-4 border-t">
-            <div>
-              <p className="text-sm text-muted-foreground">Appointment Type</p>
-              <p className="font-medium">{appointmentType?.name}</p>
-            </div>
-            <div>
-              <p className="text-sm text-muted-foreground">Duration</p>
-              <p className="font-medium">{appointmentType?.duration}</p>
-            </div>
-            <div>
-              <p className="text-sm text-muted-foreground">Date</p>
-              <p className="font-medium">
-                {new Date(selectedDate).toLocaleDateString("en-US", {
-                  weekday: "long",
-                  year: "numeric",
-                  month: "long",
-                  day: "numeric",
-                })}
-              </p>
-            </div>
-            <div>
-              <p className="text-sm text-muted-foreground">Time</p>
-              <p className="font-medium">{selectedTime}</p>
-            </div>
-            <div>
-              <p className="text-sm text-muted-foreground">Location</p>
-              <p className="font-medium">Opticare Center</p>
-            </div>
-            <div>
-              <p className="text-sm text-muted-foreground">Cost</p>
-              <p className="font-medium text-primary">{appointmentType?.price}</p>
-            </div>
+    <section className="mx-auto max-w-2xl rounded-3xl border bg-white p-5 shadow-sm sm:p-8">
+      <h2 className="mb-6 text-2xl font-semibold tracking-tight">Review your appointment</h2>
+      <DoctorInfo doctor={doctor} />
+      <dl className="my-6 space-y-4 border-y py-6 text-sm sm:text-base">
+        {details.map(([label, value]) => (
+          <div key={label} className="flex justify-between gap-4">
+            <dt className="text-muted-foreground">{label}</dt>
+            <dd className="text-right font-medium">{value}</dd>
           </div>
-        </CardContent>
-      </Card>
-
-      {/* action buttons */}
-      <div className="flex gap-4">
-        <Button variant="outline" onClick={onModify}>
-          Modify Appointment
+        ))}
+      </dl>
+      <p className="text-sm text-muted-foreground">
+        You can reschedule or cancel online at least 24 hours before your appointment.
+      </p>
+      <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row">
+        <Button variant="outline" className="h-12" disabled={isBooking} onClick={onBack}>
+          Edit visit
         </Button>
-        <Button onClick={onConfirm} className="bg-primary" disabled={isBooking}>
-          {isBooking ? "Booking..." : "Confirm Booking"}
+        <Button className="h-12 grow" disabled={isBooking} onClick={onConfirm}>
+          {isBooking ? "Booking…" : "Confirm booking"}
         </Button>
       </div>
-    </div>
+    </section>
   );
 }
-
-export default BookingConfirmationStep;

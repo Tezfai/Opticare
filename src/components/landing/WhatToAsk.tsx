@@ -1,151 +1,60 @@
-import { MessageCircleIcon, MessageSquareIcon } from "lucide-react";
-import React from "react";
+import { SignUpButton } from "@clerk/nextjs";
+import { AudioLines, Mic } from "lucide-react";
 import Image from "next/image";
+import VisitQuestions from "@/components/appointments/VisitQuestions";
+import VoiceSample from "./VoiceSample";
 
-function WhatToAsk() {
+export default function WhatToAsk() {
   return (
-    <section className="relative py-32 px-6 overflow-hidden bg-gradient-to-b from-background to-muted/20">
-      <div className="relative z-10 max-w-7xl mx-auto">
-        {/* Header */}
-        <div className="text-center mb-20">
-          <div className="inline-flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-primary/5 to-primary/10 rounded-full border border-primary/10 backdrop-blur-sm mb-6">
-            <MessageCircleIcon className="w-4 h-4 text-primary" />
-            <span className="text-sm font-medium text-primary">AI-Powered Conversations</span>
+    <section id="assistant" className="overflow-hidden bg-[#f6f3ff]">
+      <div className="site-width grid items-center gap-6 py-14 md:grid-cols-2 md:py-20">
+        <div className="hero-stage mx-auto max-w-[460px]">
+          <div aria-hidden="true" className="orbit">
+            <span className="orbit-dot" />
+            <span className="orbit-dot" />
           </div>
-          <h2 className="text-4xl md:text-5xl lg:text-6xl font-bold mb-6 tracking-tight">
-            <span className="bg-gradient-to-br from-foreground to-foreground/70 bg-clip-text text-transparent">
-              Ask about
-            </span>
-            <br />
-            <span className="bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent">
-              anything vision
-            </span>
-          </h2>
-          <p className="text-xl text-muted-foreground max-w-3xl mx-auto leading-relaxed">
-            From simple questions to complex concerns, our AI delivers expert-level guidance trained
-            on thousands of real eye care and vision exam cases
-          </p>
+          <span className="shine" aria-hidden="true" />
+          <span className="shine small" aria-hidden="true" />
+          <span className="shine tiny" aria-hidden="true" />
+          <div className="bot-shadow" />
+          <Image
+            src="/hero.png"
+            alt="Opti, the waving Opticare robot"
+            width={1024}
+            height={1536}
+            sizes="(max-width: 767px) 60vw, 320px"
+            className="hero-bot"
+          />
+          <VoiceSample />
         </div>
-
-        <div className="grid lg:grid-cols-2 gap-16 items-start">
-          {/* Left Side - Interactive Chat Examples */}
-          <div className="space-y-8">
-            <div className="space-y-6">
-              <h3 className="text-2xl font-bold mb-8">Common questions our AI answers:</h3>
-
-              {/* Chat Bubble 1 */}
-              <div className="group relative">
-                <div className="bg-gradient-to-br from-card/90 to-card/60 backdrop-blur-xl rounded-3xl p-6 border border-border/50 hover:border-primary/30 transition-all duration-500 hover:shadow-2xl hover:shadow-primary/10">
-                  <div className="flex items-start gap-4">
-                    <div className="w-12 h-12 bg-gradient-to-br from-primary/20 to-primary/10 rounded-2xl flex items-center justify-center shrink-0">
-                      <MessageSquareIcon className="h-6 w-6 text-primary" />
-                    </div>
-                    <div className="space-y-3 flex-1">
-                      <div className="bg-primary/5 rounded-2xl p-4 border border-primary/10">
-                        <p className="font-semibold text-primary">
-                          "My eye is red and painful"
-                        </p>
-                      </div>
-                      <div className="bg-muted/30 rounded-2xl p-4">
-                        <p className="text-sm text-muted-foreground leading-relaxed">
-                          Get immediate advice on discomfort management, possible causes, and when to see
-                          an eye doctor urgently
-                        </p>
-                        <div className="flex gap-2 mt-3">
-                          <span className="px-2 py-1 bg-primary/10 text-primary text-xs rounded-full">
-                            Instant Response
-                          </span>
-                          <span className="px-2 py-1 bg-primary/10 text-primary text-xs rounded-full">
-                            Irritation Relief
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Chat Bubble 2 */}
-              <div className="group relative">
-                <div className="bg-gradient-to-br from-card/90 to-card/60 backdrop-blur-xl rounded-3xl p-6 border border-border/50 hover:border-primary/30 transition-all duration-500 hover:shadow-2xl hover:shadow-primary/10">
-                  <div className="flex items-start gap-4">
-                    <div className="w-12 h-12 bg-gradient-to-br from-primary/20 to-primary/10 rounded-2xl flex items-center justify-center shrink-0">
-                      <MessageSquareIcon className="h-6 w-6 text-primary" />
-                    </div>
-                    <div className="space-y-3 flex-1">
-                      <div className="bg-primary/5 rounded-2xl p-4 border border-primary/10">
-                        <p className="font-semibold text-primary">
-                          "How much do glasses or contact lenses cost?"
-                        </p>
-                      </div>
-                      <div className="bg-muted/30 rounded-2xl p-4">
-                        <p className="text-sm text-muted-foreground leading-relaxed">
-                          Compare eyewear options, pricing ranges, and find the best vision correction
-                          solution for your budget
-                        </p>
-                        <div className="flex gap-2 mt-3">
-                          <span className="px-2 py-1 bg-primary/10 text-primary text-xs rounded-full">
-                            Cost Analysis
-                          </span>
-                          <span className="px-2 py-1 bg-primary/10 text-primary text-xs rounded-full">
-                            Eyewear Options
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Chat Bubble 3 */}
-              <div className="group relative">
-                <div className="bg-gradient-to-br from-card/90 to-card/60 backdrop-blur-xl rounded-3xl p-6 border border-border/50 hover:border-primary/30 transition-all duration-500 hover:shadow-2xl hover:shadow-primary/10">
-                  <div className="flex items-start gap-4">
-                    <div className="w-12 h-12 bg-gradient-to-br from-primary/20 to-primary/10 rounded-2xl flex items-center justify-center shrink-0">
-                      <MessageSquareIcon className="h-6 w-6 text-primary" />
-                    </div>
-                    <div className="space-y-3 flex-1">
-                      <div className="bg-primary/5 rounded-2xl p-4 border border-primary/10">
-                        <p className="font-semibold text-primary">
-                          "When should I get an eye exam?"
-                        </p>
-                      </div>
-                      <div className="bg-muted/30 rounded-2xl p-4">
-                        <p className="text-sm text-muted-foreground leading-relaxed">
-                          Learn about recommended exam frequency, warning signs of vision changes,
-                          and when to seek specialist care
-                        </p>
-                        <div className="flex gap-2 mt-3">
-                          <span className="px-2 py-1 bg-primary/10 text-primary text-xs rounded-full">
-                            Preventive Care
-                          </span>
-                          <span className="px-2 py-1 bg-primary/10 text-primary text-xs rounded-full">
-                            Vision Maintenance
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
+        <div className="max-w-lg">
+          <p className="mb-4 flex items-center gap-2 text-sm font-semibold text-primary">
+            <AudioLines size={20} />
+            AI voice assistant
+          </p>
+          <h2 className="home-title">Meet Opti</h2>
+          <blockquote
+            id="sample-transcript"
+            className="my-6 text-lg leading-relaxed text-[#49415d]"
+          >
+            “Hi! I’m Opti, your AI eye care assistant. I can help you put together a list of
+            questions for your next eye exam. What would you like to ask your doctor?”
+          </blockquote>
+          <div className="flex flex-wrap gap-3">
+            <SignUpButton mode="modal" forceRedirectUrl="/voice" signInForceRedirectUrl="/voice">
+              <button className="home-button primary" type="button">
+                <Mic size={19} />
+                Talk to Opti
+              </button>
+            </SignUpButton>
+            <VisitQuestions landing />
           </div>
-
-          {/* Right Side - AI Illustration */}
-          <div className="bg-gradient-to-br from-card/90 to-card/60 backdrop-blur-xl rounded-3xl p-8 border border-border/50 hover:border-primary/30 transition-all duration-500">
-            <div className="flex items-center justify-center h-full">
-              <Image
-                src="/confused.png"
-                alt="AI Eye Assistant"
-                width={500}
-                height={500}
-                className="w-full h-auto max-w-lg object-contain"
-              />
-            </div>
-          </div>
+          <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
+            Question lists are free. Voice calls require AI Basic or AI Pro. Opti provides general
+            information and can’t diagnose conditions or handle emergencies.
+          </p>
         </div>
       </div>
     </section>
   );
 }
-export default WhatToAsk;

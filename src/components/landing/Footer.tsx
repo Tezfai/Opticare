@@ -1,95 +1,17 @@
-import Image from "next/image";
+import Brand from "../Brand";
 
-function Footer() {
+export default function Footer() {
   return (
-    <footer className="px-6 py-12 border-t bg-muted/30">
-      <div className="max-w-6xl mx-auto">
-        <div className="grid md:grid-cols-4 gap-8">
-          <div className="space-y-4">
-            <div className="flex items-center gap-2">
-              <Image
-                src="/logo6.png"
-                alt="Opticare Logo"
-                width={32}
-                height={32}
-                className="w-8 h-8"
-              />
-              <span className="font-semibold text-lg">Opticare</span>
-            </div>
-            <p className="text-sm text-muted-foreground">
-              AI-powered vision assistance that actually helps.
-            </p>
-          </div>
-
-          <div>
-            <h4 className="font-medium mb-3">Product</h4>
-            <ul className="space-y-2 text-sm text-muted-foreground">
-              <li>
-                <a href="#" className="hover:text-foreground">
-                  How it works
-                </a>
-              </li>
-              <li>
-                <a href="#" className="hover:text-foreground">
-                  Pricing
-                </a>
-              </li>
-              <li>
-                <a href="#" className="hover:text-foreground">
-                  FAQ
-                </a>
-              </li>
-            </ul>
-          </div>
-
-          <div>
-            <h4 className="font-medium mb-3">Support</h4>
-            <ul className="space-y-2 text-sm text-muted-foreground">
-              <li>
-                <a href="#" className="hover:text-foreground">
-                  Help center
-                </a>
-              </li>
-              <li>
-                <a href="#" className="hover:text-foreground">
-                  Contact us
-                </a>
-              </li>
-              <li>
-                <a href="#" className="hover:text-foreground">
-                  Status
-                </a>
-              </li>
-            </ul>
-          </div>
-
-          <div>
-            <h4 className="font-medium mb-3">Legal</h4>
-            <ul className="space-y-2 text-sm text-muted-foreground">
-              <li>
-                <a href="#" className="hover:text-foreground">
-                  Privacy
-                </a>
-              </li>
-              <li>
-                <a href="#" className="hover:text-foreground">
-                  Terms
-                </a>
-              </li>
-              <li>
-                <a href="#" className="hover:text-foreground">
-                  Security
-                </a>
-              </li>
-            </ul>
-          </div>
+    <footer className="border-t bg-muted/50">
+      <div className="site-width flex flex-wrap items-center justify-between gap-6 py-9">
+        <Brand />
+        <div className="flex gap-5 text-sm text-muted-foreground">
+          <a href="#plan">Plan a visit</a>
+          <a href="#pricing">Pricing</a>
+          <a href="#faq">FAQ</a>
         </div>
-
-        <div className="border-t mt-8 pt-8 text-center text-sm text-muted-foreground">
-          <p>&copy; 2026 Opticare. Built for real people with real vision questions.</p>
-        </div>
+        <span className="text-sm text-muted-foreground">© {new Date().getFullYear()} Opticare</span>
       </div>
     </footer>
   );
 }
-export default Footer;

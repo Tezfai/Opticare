@@ -1,54 +1,27 @@
-import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
-import "./globals.css";
 import { ClerkProvider } from "@clerk/nextjs";
-//import UserSync from "@/components/UserSync";
-import TanStackProvider from "@/components/providers/TanStackProvider";
+import { GeistSans } from "geist/font/sans";
+import type { Metadata } from "next";
 import { Toaster } from "sonner";
-
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+import TanStackProvider from "@/components/providers/TanStackProvider";
+import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Opticare - AI Powered Eye-Care Assistant",
+  title: "Opticare AI · Eye care made simple",
   description:
-    "Get instant eye-care guidance through voice calls with our AI assistant. Available 24/7.",
+    "Find an eye doctor, book an appointment and prepare for your visit with the Opticare AI voice assistant.",
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <TanStackProvider>
-      <ClerkProvider
-        appearance={{
-          variables: {
-            colorPrimary: "#7033ff",
-            colorBackground: "#f3f4f6",
-            colorText: "#111827",
-            colorTextSecondary: "#6b7280",
-            colorInputBackground: "#f3f4f6",
-          },
-        }}
-      >
-        <html lang="en">
-          <body className={`${geistSans.variable} ${geistMono.variable} antialiased dark`}>
-            
-            {/* <UserSync /> */}
-            <Toaster />
+    <ClerkProvider appearance={{ variables: { colorPrimary: "#6736e8" } }}>
+      <html lang="en" className={GeistSans.variable}>
+        <body className="antialiased">
+          <TanStackProvider>
             {children}
-          </body>
-        </html>
-      </ClerkProvider>
-    </TanStackProvider>
+            <Toaster richColors />
+          </TanStackProvider>
+        </body>
+      </html>
+    </ClerkProvider>
   );
 }

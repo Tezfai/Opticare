@@ -1,4 +1,3 @@
-
 // Prisma config for this project
 import "dotenv/config";
 import { defineConfig } from "prisma/config";

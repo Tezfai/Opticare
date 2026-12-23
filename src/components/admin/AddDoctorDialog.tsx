@@ -1,8 +1,10 @@
 "use client";
 
-import { useCreateDoctor } from "../../hooks/use-doctors";
-import { Gender } from "@prisma/client";
+import type { Gender } from "@prisma/client";
 import { useState } from "react";
+import { useCreateDoctor } from "../../hooks/use-doctors";
+import { formatPhoneNumber } from "../../lib/utils";
+import { Button } from "../ui/button";
 import {
   Dialog,
   DialogContent,
@@ -11,11 +13,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "../ui/dialog";
-import { Label } from "../ui/label";
 import { Input } from "../ui/input";
+import { Label } from "../ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
-import { Button } from "../ui/button";
-import { formatPhoneNumber } from "../../lib/utils";
 
 interface AddDoctorDialogProps {
   isOpen: boolean;
@@ -57,7 +57,7 @@ function AddDoctorDialog({ isOpen, onClose }: AddDoctorDialogProps) {
 
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
-      <DialogContent className="sm:max-w-[500px]">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto bg-white sm:max-w-[500px]">
         <DialogHeader>
           <DialogTitle>Add New Doctor</DialogTitle>
           <DialogDescription>Add a new doctor to your practice.</DialogDescription>

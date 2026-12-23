@@ -1,31 +1,26 @@
-import CTA from "@/components/landing/CTA";
+import { auth } from "@clerk/nextjs/server";
+import { redirect } from "next/navigation";
+import FAQ from "@/components/landing/FAQ";
 import Footer from "@/components/landing/Footer";
 import Header from "@/components/landing/Header";
 import Hero from "@/components/landing/Hero";
-import HowItWorks from "@/components/landing/HowItWorks";
 import PricingSection from "@/components/landing/PricingSection";
+import VisitPlanner from "@/components/landing/VisitPlanner";
 import WhatToAsk from "@/components/landing/WhatToAsk";
-import { syncUser } from "@/lib/actions/users";
-import { currentUser } from "@clerk/nextjs/server";
-import { redirect } from "next/navigation";
+import "./landing.css";
 
 export default async function Home() {
-  const user = await currentUser();
-
-  
-  await syncUser();
-
-  // redirect user to dashboard
-  if (user) redirect("/dashboard");
-
+  if ((await auth()).userId) redirect("/dashboard");
   return (
-    <div className="min-h-screen bg-background">
+    <div className="bg-white">
       <Header />
-      <Hero />
-      <HowItWorks />
-      <WhatToAsk />
-      <PricingSection />
-      <CTA />
+      <main>
+        <Hero />
+        <VisitPlanner />
+        <WhatToAsk />
+        <PricingSection />
+        <FAQ />
+      </main>
       <Footer />
     </div>
   );

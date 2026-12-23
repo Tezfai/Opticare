@@ -1,61 +1,43 @@
 "use client";
 
-import { createDoctor, getAvailableDoctors, getDoctors, updateDoctor } from "../lib/actions/doctors";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-
-export interface AvailableDoctor {
-  id: string;
-  name: string;
-  specialty: string;
-  bio: string | null;
-  imageUrl: string;
-  phone: string;
-  gender: "MALE" | "FEMALE";
-  appointmentCount: number;
-}
+import { toast } from "sonner";
+import {
+  createDoctor,
+  getAvailableDoctors,
+  getDoctors,
+  updateDoctor,
+} from "../lib/actions/doctors";
 
 export function useGetDoctors() {
-  const result = useQuery<any>({
-    queryKey: ["getDoctors"],
-    queryFn: getDoctors,
-  });
-
-  return result;
+  return useQuery({ queryKey: ["getDoctors"], queryFn: () => getDoctors() });
 }
 
-export function useCreateDoctor() {
+function useDoctorMutation<T>(mutationFn: (input: T) => Promise<void>) {
   const queryClient = useQueryClient();
-
-  const result = useMutation<any, any, any>({
-    mutationFn: createDoctor,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["getDoctors"] });
-    },
-    onError: (error) => console.log("Error while  creating a doctor"),
-  });
-
-  return result;
-}
-
-export function useUpdateDoctor() {
-  const queryClient = useQueryClient();
-
-  return useMutation<any, any, any>({
-    mutationFn: updateDoctor,
+  return useMutation({
+    mutationFn: (input: T) => mutationFn(input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["getDoctors"] });
       queryClient.invalidateQueries({ queryKey: ["getAvailableDoctors"] });
     },
-    onError: (error) => console.error("Failed to update doctor:", error),
+    onError: () =>
+      toast.error("Couldn’t save this provider. Check the details and use a unique email address."),
   });
 }
 
-// get available doctors for appointments
-export function useAvailableDoctors() {
-  const result = useQuery<AvailableDoctor[]>({
-    queryKey: ["getAvailableDoctors"],
-    queryFn: getAvailableDoctors,
-  });
+export function useCreateDoctor() {
+  return useDoctorMutation(createDoctor);
+}
 
-  return result;
+export function useUpdateDoctor() {
+  return useDoctorMutation(updateDoctor);
+}
+
+export function useAvailableDoctors(plan?: Parameters<typeof getAvailableDoctors>[0]) {
+  return useQuery({
+    queryKey: ["getAvailableDoctors", plan],
+    queryFn: () => getAvailableDoctors(plan),
+    staleTime: 0,
+  });
 }

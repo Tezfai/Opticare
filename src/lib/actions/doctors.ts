@@ -1,125 +1,92 @@
 "use server";
 
-import { Gender } from "@prisma/client";
-import { prisma } from "../prisma";
-import { generateAvatar } from "../utils";
+import { auth } from "@clerk/nextjs/server";
+import type { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { requireAdmin } from "../admin";
+import { prisma } from "../prisma";
+import { APPOINTMENT_TYPES, bookingDays, openSlots } from "../schedule";
+import { doctorAvatar } from "../utils";
+
+const doctorSchema = z.object({
+  name: z.string().trim().min(1).max(150),
+  email: z.string().trim().email().toLowerCase(),
+  phone: z.string().trim().max(40),
+  specialty: z.string().trim().min(1).max(150),
+  gender: z.enum(["MALE", "FEMALE"]),
+  isActive: z.boolean(),
+});
+
+type DoctorInput = z.infer<typeof doctorSchema>;
 
 export async function getDoctors() {
-  try {
-    const doctors = await prisma.doctor.findMany({
-      include: {
-        _count: { select: { appointments: true } },
-      },
-      orderBy: { createdAt: "desc" },
-    });
+  await requireAdmin();
+  const doctors = await prisma.doctor.findMany({
+    include: { _count: { select: { appointments: true } } },
+    orderBy: { createdAt: "desc" },
+  });
+  return doctors.map(({ _count, ...doctor }) => ({
+    ...doctor,
+    appointmentCount: _count.appointments,
+  }));
+}
 
-    return doctors.map((doctor) => ({
-      ...doctor,
-      appointmentCount: doctor._count.appointments,
-    }));
-  } catch (error) {
-    console.log("Error fetching doctors:", error);
-    throw new Error("Failed to fetch doctors");
+export async function createDoctor(input: DoctorInput) {
+  await requireAdmin();
+  const data = doctorSchema.parse(input);
+  await prisma.doctor.create({ data: { ...data, imageUrl: doctorAvatar(data.gender) } });
+  revalidatePath("/admin");
+}
+
+export async function updateDoctor(input: DoctorInput & { id: string }) {
+  await requireAdmin();
+  const { id, ...data } = doctorSchema.extend({ id: z.string().min(1) }).parse(input);
+  await prisma.doctor.update({ where: { id }, data });
+  revalidatePath("/admin");
+}
+
+const directory = {
+  where: { isActive: true },
+  select: { id: true, name: true, specialty: true, bio: true, gender: true, phone: true },
+  orderBy: { name: "asc" },
+} as const;
+
+export async function getAvailableDoctors(plan?: { date: string; typeId: string }) {
+  const { userId } = await auth();
+  if (!userId) throw new Error("Sign in required");
+  if (!plan) {
+    const doctors = await prisma.doctor.findMany(directory);
+    return doctors.map((doctor) => ({ ...doctor, slots: null }));
   }
-}
+  const { date, typeId } = z
+    .object({
+      date: z.string().refine((value) => bookingDays().includes(value)),
+      typeId: z.string(),
+    })
+    .parse(plan);
+  const service = APPOINTMENT_TYPES.find((item) => item.id === typeId);
+  if (!service) throw new Error("Unknown visit type");
 
-interface CreateDoctorInput {
-  name: string;
-  email: string;
-  phone: string;
-  specialty: string;
-  gender: Gender;
-  isActive: boolean;
-}
+  // Fetch the same day for the whole directory in a batch. Only return
+  // possible start times, never the underlying appointments.
+  const conflicts = {
+    where: { date: new Date(date), status: { in: ["CONFIRMED", "COMPLETED"] } },
+    select: { time: true, duration: true, reason: true },
+  } satisfies Prisma.AppointmentFindManyArgs;
+  const [doctors, patient] = await Promise.all([
+    prisma.doctor.findMany({
+      ...directory,
+      select: { ...directory.select, appointments: conflicts },
+    }),
+    prisma.appointment.findMany({
+      ...conflicts,
+      where: { ...conflicts.where, user: { clerkId: userId } },
+    }),
+  ]);
 
-export async function createDoctor(input: CreateDoctorInput) {
-  try {
-    if (!input.name || !input.email) throw new Error("Name and email are required");
-
-    const doctor = await prisma.doctor.create({
-      data: {
-        ...input,
-        imageUrl: generateAvatar(input.name, input.gender),
-      },
-    });
-
-    revalidatePath("/admin");
-
-    return doctor;
-  } catch (error: any) {
-    console.error("Error creating doctor:", error);
-
-    if (error?.code === "P2002") {
-      throw new Error("A doctor with this email already exists");
-    }
-
-    throw new Error("Failed to create doctor");
-  }
-}
-
-interface UpdateDoctorInput extends Partial<CreateDoctorInput> {
-  id: string;
-}
-
-export async function updateDoctor(input: UpdateDoctorInput) {
-  try {
-    if (!input.name || !input.email) throw new Error("Name and email are required");
-
-    const currentDoctor = await prisma.doctor.findUnique({
-      where: { id: input.id },
-      select: { email: true },
-    });
-
-    if (!currentDoctor) throw new Error("Doctor not found");
-
-    if (input.email !== currentDoctor.email) {
-      const existingDoctor = await prisma.doctor.findUnique({
-        where: { email: input.email },
-      });
-
-      if (existingDoctor) {
-        throw new Error("A doctor with this email already exists");
-      }
-    }
-
-    const doctor = await prisma.doctor.update({
-      where: { id: input.id },
-      data: {
-        name: input.name,
-        email: input.email,
-        phone: input.phone,
-        specialty: input.specialty,
-        gender: input.gender,
-        isActive: input.isActive,
-      },
-    });
-
-    return doctor;
-  } catch (error) {
-    console.error("Error updating doctor:", error);
-    throw new Error("Failed to update doctor");
-  }
-}
-
-export async function getAvailableDoctors() {
-  try {
-    const doctors = await prisma.doctor.findMany({
-      where: { isActive: true },
-      include: {
-        _count: {
-          select: { appointments: true },
-        },
-      },
-      orderBy: { name: "asc" },
-    });
-
-    return doctors.map((doctor) => ({
-      ...doctor,
-      appointmentCount: doctor._count.appointments,
-    }));
-  } catch (error) {
-    console.error("Error fetching available doctors:", error);
-    throw new Error("Failed to fetch available doctors");
-  }
+  return doctors.map(({ appointments, ...doctor }) => ({
+    ...doctor,
+    slots: openSlots(service.duration, [...appointments, ...patient]),
+  }));
 }
