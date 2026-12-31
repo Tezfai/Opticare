@@ -1,0 +1,6 @@
+# Keep Biome's LF formatting on Windows checkouts.
+src/**/*.ts text eol=lf
+src/**/*.tsx text eol=lf
+src/**/*.css text eol=lf
+tests/**/*.ts text eol=lf
+/*.config.ts text eol=lf

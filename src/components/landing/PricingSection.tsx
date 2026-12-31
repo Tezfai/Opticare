@@ -11,13 +11,13 @@ const plans = [
   },
   {
     name: "AI Basic",
-    price: "$9",
+    price: "$5",
     body: "Add voice conversations with Opti for occasional questions between visits.",
     action: "View AI Basic",
   },
   {
     name: "AI Pro",
-    price: "$19",
+    price: "$9",
     body: "Talk to Opti more often and follow the live transcript during each call.",
     action: "View AI Pro",
   },
